@@ -1,0 +1,23 @@
+{
+  "name": "land-auction",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Two-player online bluffing auction for a 5x5 plot of land",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "build:neon": "esbuild neon/index.mjs --bundle --minify-whitespace --minify-syntax --platform=node --target=node24 --format=esm --banner:js=\"import{createRequire as r_}from'module';const require=r_('file:///app.js');\" --outfile=dist/index.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@neon/functions": "^0.12.0",
+    "pg": "^8.23.1",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
