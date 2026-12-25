@@ -30,17 +30,17 @@ Open http://localhost:3000 in two different browsers. Scores then go to a local 
 
 | File | What it holds |
 | --- | --- |
-| `engine.js` | Rules: starting coins, the truth-or-bluff stake, how a match is won |
+| `engine.js` | Rules: board size, starting coins, the truth-or-bluff stake, debt and land sales, how a match is won |
 | `rating.js` | Score sizes and titles |
 | `play.js` | Move timers, matchmaking, live matches |
 | `cluster.js` | Lets several server copies share one queue |
 | `bot.js` | The computer opponent |
 | `docs/` | Everything players see |
 
-Changes in `docs` go live when you commit them. Changes to the other files need a new server upload:
+Changes in `docs` go live when you commit them. Raise the `?v=` numbers in `docs/index.html` so browsers fetch the new files. Changes to the other files need a new server upload:
 
-1. `npm test`, then `npm run build:neon && node neon/upload.js`
-2. Run `dist/upload.sql` in Neon's SQL editor and put the printed fingerprint in `neon/loader.mjs`.
+1. `npm test`, then `npm run build:neon && node neon/upload.js 3` (use the next unused release number)
+2. Run `dist/upload.sql` in Neon's SQL editor. In `neon/loader.mjs`, set `H` to the printed fingerprint and `R` to the release number. Older releases stay in the table, so you can go back.
 3. Deploy `neon/loader.mjs` as the function `play`: `npx neon functions deploy play --src neon/loader.mjs`
 
 ## Limits

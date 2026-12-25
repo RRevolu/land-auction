@@ -9,7 +9,7 @@ const rating = require('./rating');
 module.exports = function createGame(store, speed = 1) {
 const T = {
   choose: 30000 / speed, offer: 15000 / speed, bid: 20000 / speed,
-  reveal: 5500 / speed, away: 30000 / speed, bot: 1400 / speed,
+  reveal: 5500 / speed, sell: 25000 / speed, away: 30000 / speed, bot: 1400 / speed,
 };
 const MISSES_TO_FORFEIT = 3;
 
@@ -108,6 +108,10 @@ function botMove(match, seat, round, phase) {
     act(match, seat, { t: 'choose', ...move });
   } else if (phase === 'offer' && m.chooser !== seat) act(match, seat, { t: 'answer', accept: bot.answerOffer(m, seat) });
   else if (phase === 'bid') act(match, seat, { t: 'bid', ...bot.bid(m, seat, match.botPlan) });
+  else if (phase === 'sell' && m.coins[seat] < 0) {
+    act(match, seat, { t: 'sell', cell: E.bestSale(m, seat) });
+    if (m.phase === 'sell' && m.round === round) setTimeout(() => botMove(match, seat, round, phase), T.bot);
+  }
 }
 
 function act(match, seat, msg) {
@@ -121,6 +125,7 @@ function act(match, seat, msg) {
   if (msg.t === 'choose') ok = E.choose(m, seat, msg);
   else if (msg.t === 'answer') ok = E.answerOffer(m, seat, msg.accept);
   else if (msg.t === 'bid') ok = E.bid(m, seat, msg);
+  else if (msg.t === 'sell') ok = E.sell(m, seat, msg.cell);
   if (!ok) return;
   match.misses[seat] = 0;
   if (m.phase !== before) enter(match); else push(match);
@@ -132,7 +137,7 @@ function expire(match) {
   if (match.done) return;
   if (m.phase === 'reveal') { E.advance(m); return enter(match); }
   const other = 1 - m.chooser;
-  const late = m.phase === 'choose' ? [m.chooser] : m.phase === 'offer' ? [other] : [0, 1].filter(s => m.bids[s] === null);
+  const late = m.phase === 'choose' ? [m.chooser] : m.phase === 'offer' ? [other] : m.phase === 'sell' ? [0, 1].filter(s => m.coins[s] < 0) : [0, 1].filter(s => m.bids[s] === null);
   for (const s of late) match.misses[s]++;
   const quit = late.filter(s => match.misses[s] >= MISSES_TO_FORFEIT);
   if (quit.length === 2) { m.phase = 'over'; m.result = { winner: null, reason: 'abandoned', sizes: [0, 0] }; return enter(match); }
@@ -141,6 +146,7 @@ function expire(match) {
     const open = m.board.flatMap((c, i) => (c === null ? [i] : []));
     E.choose(m, m.chooser, { cell: open[Math.floor(Math.random() * open.length)], claim: 0 });
   } else if (m.phase === 'offer') E.answerOffer(m, other, false);
+  else if (m.phase === 'sell') for (const s of late) while (m.phase === 'sell' && m.coins[s] < 0) E.sell(m, s, E.bestSale(m, s));
   else for (const s of late) E.bid(m, s, { amount: 0, read: 'truth' });
   enter(match);
 }
