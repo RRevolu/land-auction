@@ -87,7 +87,7 @@ function go(what) {
     return send({ t: 'register', name });
   }
   notice = ''; invite = null; g = null;
-  if (what === 'find') { want = 'find'; sound(0); show('wait'); }
+  if (what === 'find') { want = 'find'; show('wait'); }
   send({ t: what });
 }
 
@@ -100,12 +100,12 @@ function show(s) {
   if (s === 'home') home(); else if (s === 'wait') wait();
 }
 
-const DEMO = [0, 0, null, 1, 1, null, 0, 0, 1, null, 'x', 0, null, 1, 1, null, 0, 'x', null, 1, 0, 0, null, null, null];
+const DEMO = [0, 0, null, 1, null, 0, 0, 1, 'x', 0, 1, 1, 0, 0, 'x', null];
 
 function home() {
   const typed = $('#name') ? $('#name').value : '';
   const board = h('div', { class: 'board demo', 'aria-hidden': 'true' });
-  board.append(drawBoard(DEMO, 0, [[0, 1, 6, 7, 11, 16, 21, 20], [3, 4, 8, 13, 14, 19]], null));
+  board.append(drawBoard(DEMO, 0, [[0, 1, 5, 6, 9, 13, 12], [3, 7, 11, 10]], null));
   const left = h('section', null,
     h('h1', null, 'Land Auction'),
     h('p', { class: 'lead' }, 'Say what you’ll bid. Mean it, or don’t. The biggest connected territory wins.'),
@@ -121,7 +121,7 @@ function home() {
       h('p', { class: 'soft' }, 'Only matches from Find a match change your score.'),
       h('div', { class: 'row' },
         h('button', { class: 'btn quiet', onclick: () => $('#rules').showModal() }, 'How to play'),
-        me && h('button', { class: 'btn quiet', onclick: openAccount }, 'Your player'))));
+        me && h('button', { class: 'btn quiet', onclick: openAccount }, 'Your player'), muteButton())));
   const right = h('section', null, me ? standing() : board, h('div', { id: 'top' }));
   app.replaceChildren(h('div', { class: 'home' }, left, right));
   const n = $('#name');
@@ -179,18 +179,18 @@ function wait() {
 const NS = 'http://www.w3.org/2000/svg';
 let pid = 0;
 /** Draws the land as a survey map: joined plots lose the line between them. */
-function drawBoard(b, you, big, focus) {
-  const id = 'p' + pid++, S = 100, out = [];
+function drawBoard(b, you, big, focus, tags) {
+  const id = 'p' + pid++, S = 100, N = Math.sqrt(b.length), W = N * S, out = [];
   const col = o => (o === you ? 'you' : 'them');
-  const at = (r, c) => (r < 0 || c < 0 || r > 4 || c > 4 ? undefined : b[r * 5 + c]);
+  const at = (r, c) => (r >= N || c >= N ? undefined : b[r * N + c]);
   out.push(`<defs>${[['you', 45], ['them', -45]].map(([n, a]) => `<pattern id="${id}${n}" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(${a})"><rect width="14" height="14" style="fill:var(--${n})"/><rect width="4" height="14" style="fill:var(--${n}-2)"/></pattern>`).join('')}</defs>`);
   b.forEach((o, i) => {
-    const x = (i % 5) * S, y = Math.floor(i / 5) * S;
+    const x = (i % N) * S, y = Math.floor(i / N) * S;
     const fill = o === null ? 'var(--land)' : o === 'x' ? 'var(--void)' : `url(#${id}${col(o)})`;
     out.push(`<rect x="${x}" y="${y}" width="100.5" height="100.5" style="fill:${fill}"/>`);
     if (o === 'x') out.push(`<path d="M${x + 34} ${y + 34}l32 32m0-32l-32 32" style="stroke:var(--soft);stroke-width:5;fill:none"/>`);
   });
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const o = at(r, c), owned = v => v === 0 || v === 1;
     for (const [n, d] of [[at(r, c + 1), `M${(c + 1) * S} ${r * S}v100`], [at(r + 1, c), `M${c * S} ${(r + 1) * S}h100`]]) {
       if (n === undefined || (owned(o) && n === o)) continue;
@@ -199,23 +199,24 @@ function drawBoard(b, you, big, focus) {
     }
   }
   big.forEach((cells, seat) => {
-    if (!cells.length) return;
-    const top = Math.min(...cells), x = (top % 5) * S + 50, y = Math.floor(top / 5) * S + 50;
+    if (!cells.length || tags) return;
+    const top = Math.min(...cells), x = (top % N) * S + 50, y = Math.floor(top / N) * S + 50;
     out.push(`<text x="${x}" y="${y + 17}" text-anchor="middle" style="font:800 48px Archivo,sans-serif;fill:var(--on-${col(seat)})">${cells.length}</text>`);
   });
-  if (focus !== null && focus !== undefined) out.push(`<rect x="${(focus % 5) * S + 7}" y="${Math.floor(focus / 5) * S + 7}" width="86" height="86" rx="5" style="fill:none;stroke:var(--ink);stroke-width:8"/>`);
-  out.push('<rect x="0" y="0" width="500" height="500" rx="6" style="fill:none;stroke:var(--ink);stroke-width:6"/>');
+  if (tags) tags.forEach((n, i) => { if (n) out.push(`<text x="${(i % N) * S + 50}" y="${Math.floor(i / N) * S + 63}" text-anchor="middle" style="font:800 38px Archivo,sans-serif;fill:var(--on-you)">+${n}</text>`); });
+  if (focus !== null && focus !== undefined) out.push(`<rect x="${(focus % N) * S + 7}" y="${Math.floor(focus / N) * S + 7}" width="86" height="86" rx="5" style="fill:none;stroke:var(--ink);stroke-width:8"/>`);
+  out.push('<rect x="0" y="0" width="' + W + '" height="' + W + '" rx="6" style="fill:none;stroke:var(--ink);stroke-width:6"/>');
   const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '-6 -6 512 512');
+  svg.setAttribute('viewBox', `-6 -6 ${W + 12} ${W + 12}`);
   svg.setAttribute('aria-hidden', 'true');
   svg.innerHTML = out.join(''); // numbers and fixed names only, never player text
   return svg;
 }
 
 // ---------- match ----------
-let panelKey = '', ends = 0, total = 1, raf;
+let lastTick = 0, panelKey = '', ends = 0, total = 1, raf;
 function onMatch(m) {
-  const isNew = screen !== 'match' || !g;
+  const isNew = screen !== 'match' || !g, before = isNew ? null : g;
   g = m; g.fresh = true; want = null; invite = null;
   setTimeout(() => { if (g === m) g.fresh = false; }, 300);
   ends = Date.now() + m.left; total = m.total || 1;
@@ -224,12 +225,13 @@ function onMatch(m) {
     app.replaceChildren(h('div', { class: 'match' },
       h('div', { class: 'seat them', id: 'them' }), h('div', { class: 'board', id: 'board' }), h('div', { class: 'seat you', id: 'you' }),
       h('div', { class: 'panel', id: 'panel' }),
-      h('div', null, h('div', { class: 'foot' }, h('button', { class: 'btn quiet', onclick: () => $('#rules').showModal() }, 'How to play'), leaveButton()),
+      h('div', null, h('div', { class: 'foot' }, h('button', { class: 'btn quiet', onclick: () => $('#rules').showModal() }, 'How to play'), muteButton(), leaveButton()),
         h('details', null, h('summary', null, 'Past rounds'), h('ol', { class: 'log', id: 'log' })))));
     scrollTo(0, 0);
-    if (m.phase !== 'over') { sound(1); say(`Match found. You are playing ${m.them.name}.`); }
+    if (m.phase !== 'over') { sfx('match'); say(`Match found. You are playing ${m.them.name}.`); }
     cancelAnimationFrame(raf); tick();
   }
+  else playChange(before, m);
   drawMatch();
 }
 
@@ -250,6 +252,8 @@ function tick() {
     const left = Math.max(0, ends - Date.now());
     c.firstChild.style.transform = `scaleX(${left / total})`;
     c.classList.toggle('low', left < 6000 && g.phase !== 'reveal');
+    const sec = Math.ceil(left / 1000);
+    if (sec !== lastTick) { lastTick = sec; if (sec > 0 && sec <= 5 && g.phase !== 'reveal' && needsMe()) sfx('tick'); }
   }
   raf = requestAnimationFrame(tick);
 }
@@ -261,16 +265,20 @@ function drawMatch() {
   const seat = (el, name, sub, i) => $(el).replaceChildren(
     h('div', { style: 'min-width:0' }, h('b', null, name), h('small', null, sub)),
     h('div', { class: 'stat' }, h('strong', null, String(g.groups[i].length)), h('span', null, 'largest land')),
-    h('div', { class: 'stat' }, h('strong', null, String(g.coins[i])), h('span', null, 'coins')));
+    h('div', { class: 'stat' }, h('strong', null, String(g.coins[i])), h('span', null, g.credit[i] > g.coins[i] && g.phase !== 'over' && g.phase !== 'sell' ? `coins, max ${g.credit[i]}` : 'coins')));
   const t = g.them;
   const habit = t.claims >= 10 ? `bluffs ${Math.round((100 * t.bluffs) / t.claims)}%` : null;
   seat('#them', t.name, t.away ? 'Disconnected, waiting 30 seconds' : t.rating == null ? 'Practice opponent' : [`${t.tier} ${t.rating}`, habit].filter(Boolean).join(', '), op);
   seat('#you', `${me ? me.name : 'You'} (you)`, me ? `${me.tier} ${me.rating}` : '', you);
 
   // Keep the board buttons between updates so keyboard focus survives.
-  const pick = g.phase === 'choose' && myTurn(), box = $('#board');
-  if (!box.querySelector('.cells')) box.append(h('div', { class: 'cells' }, Array.from({ length: 25 }, (_, i) => h('button', { type: 'button', onclick: () => { if (g.phase === 'choose' && myTurn() && g.board[i] === null) { picked = i; paintBoard(); drawPanel(); } } }))));
+  const pick = g.phase === 'choose' && myTurn(), selling = inDebt(), box = $('#board');
+  if (!box.querySelector('.cells')) box.append(h('div', { class: 'cells' }, Array.from({ length: g.board.length }, (_, i) => h('button', { type: 'button', onclick: () => {
+    if (g.phase === 'choose' && myTurn() && g.board[i] === null) { picked = i; sfx('pick'); paintBoard(); drawPanel(); }
+    else if (inDebt() && g.board[i] === g.you && g.resale[i]) send({ t: 'sell', cell: i });
+  } }))));
   box.classList.toggle('pick', pick);
+  box.classList.toggle('sell', selling);
   paintBoard();
   drawPanel();
   $('#log').replaceChildren(...g.log.slice().reverse().map(r => h('li', null, `${r.round}. ${describe(r)}`)));
@@ -278,38 +286,41 @@ function drawMatch() {
   if (g.phase === 'over') lv.hidden = true;
   document.title = g.phase === 'over' ? 'Land Auction' : needsMe() ? 'Your move | Land Auction' : 'Land Auction';
 }
-const needsMe = () => (g.phase === 'choose' && myTurn()) || (g.phase === 'offer' && !myTurn()) || (g.phase === 'bid' && !g.locked[g.you]);
+const inDebt = () => g.phase === 'sell' && g.coins[g.you] < 0;
+const needsMe = () => inDebt() || (g.phase === 'choose' && myTurn()) || (g.phase === 'offer' && !myTurn()) || (g.phase === 'bid' && !g.locked[g.you]);
 
 function paintBoard() {
   const box = $('#board'), old = box.querySelector('svg');
-  const focus = g.phase === 'over' ? null : picked ?? g.cell;
-  const svg = drawBoard(g.board, g.you, g.groups, focus);
+  const focus = g.phase === 'over' || g.phase === 'sell' ? null : picked ?? g.cell, selling = inDebt();
+  const svg = drawBoard(g.board, g.you, g.groups, focus, selling ? g.resale.map((n, i) => (g.board[i] === g.you ? n : 0)) : null);
   old ? old.replaceWith(svg) : box.prepend(svg);
   const pick = g.phase === 'choose' && myTurn();
   box.querySelectorAll('.cells button').forEach((b, i) => {
     const o = g.board[i];
-    b.disabled = !pick || o !== null;
-    b.setAttribute('aria-label', `Row ${Math.floor(i / 5) + 1}, column ${(i % 5) + 1}, ${o === null ? 'open' : o === 'x' ? 'crossed out' : o === g.you ? 'yours' : 'theirs'}${i === focus ? ', selected' : ''}`);
+    b.disabled = selling ? o !== g.you || !g.resale[i] : !pick || o !== null;
+    b.setAttribute('aria-label', `Row ${Math.floor(i / g.size) + 1}, column ${(i % g.size) + 1}, ${o === null ? 'open' : o === 'x' ? 'crossed out' : o === g.you ? 'yours' : 'theirs'}${i === focus ? ', selected' : ''}${selling && o === g.you ? `, sells for ${g.resale[i]}` : ''}`);
   });
 }
 
 function describe(r) {
+  const sold = (r.sales || []).length ? ` ${r.sales[0].seat === g.you ? 'You' : g.them.name} sold land for ${coins(r.sales.reduce((n, s) => n + s.price, 0))}.` : '';
   const n = r.chooser === g.you ? 'You' : g.them.name, them = g.them.name;
   if (r.kind === 'deal') return `${n} bought the plot for an offer of ${r.offer}.`;
   const who = r.winner === null ? 'Tie, plot lost' : r.winner === g.you ? 'You won it' : `${them} won it`;
-  return `${n} claimed ${r.claim}, bid ${r.bids[r.chooser]}. ${r.chooser === g.you ? them : 'You'} bid ${r.bids[1 - r.chooser]}. ${who}.`;
+  return `${n} claimed ${r.claim}, bid ${r.bids[r.chooser]}. ${r.chooser === g.you ? them : 'You'} bid ${r.bids[1 - r.chooser]}. ${who}.${sold}`;
 }
 
 /** A coin picker: minus, number, plus, and a slider. */
-function picker(label, max, value, onchange, min = 0) {
+function picker(label, max, value, onchange, min = 0, note = null) {
   let v = Math.max(min, Math.min(max, value));
   const out = h('output', null, String(v));
   const range = h('input', { type: 'range', min, max, value: v, 'aria-label': label });
-  const set = n => { v = Math.max(min, Math.min(max, n)); out.textContent = v; range.value = v; less.disabled = v <= min; more.disabled = v >= max; onchange(v); };
-  const less = h('button', { type: 'button', class: 'btn', 'aria-label': `${label}: one less`, onclick: () => set(v - 1) }, '−');
-  const more = h('button', { type: 'button', class: 'btn', 'aria-label': `${label}: one more`, onclick: () => set(v + 1) }, '+');
+  const hint = note && h('div', { class: 'num-note', role: 'status' });
+  const set = n => { v = Math.max(min, Math.min(max, n)); out.textContent = v; range.value = v; less.disabled = v <= min; more.disabled = v >= max; if (hint) hint.textContent = note(v); onchange(v); };
+  const less = h('button', { type: 'button', class: 'btn', 'aria-label': `${label}: one less`, onclick: () => { set(v - 1); sfx('step'); } }, '−');
+  const more = h('button', { type: 'button', class: 'btn', 'aria-label': `${label}: one more`, onclick: () => { set(v + 1); sfx('step'); } }, '+');
   range.addEventListener('input', () => set(+range.value));
-  const box = h('div', null, h('div', { class: 'num-l' }, label), h('div', { class: 'num' }, less, out, more, range));
+  const box = h('div', null, h('div', { class: 'num-l' }, label), h('div', { class: 'num' }, less, out, more, range), hint);
   set(v);
   return box;
 }
@@ -317,20 +328,23 @@ function picker(label, max, value, onchange, min = 0) {
 const draft = { claim: 2, offer: 0 };
 function drawPanel() {
   // Redraw only when the situation changes, so a half-set bid is not wiped.
-  const key = [g.round, g.phase, g.locked[g.you], g.phase === 'choose' && picked !== null, g.phase === 'over' && !!g.score].join();
+  const key = [g.round, g.phase, g.locked[g.you], g.phase === 'choose' && picked !== null, g.phase === 'over' && !!g.score, g.phase === 'sell' && g.coins.join('/')].join();
   if (key === panelKey) return;
   const newRound = panelKey.split(',')[0] !== String(g.round);
   panelKey = key;
-  const p = $('#panel'), them = g.them.name, mine = g.coins[g.you];
+  const p = $('#panel'), them = g.them.name, mine = g.coins[g.you], limit = g.credit[g.you];
   const clock = h('div', { class: 'clock', id: 'clock', 'aria-hidden': 'true' }, h('i'));
   const put = (...k) => { p.replaceChildren(...k.flat().filter(Boolean)); const t = p.querySelector('h2'); if (t) say(t.textContent); };
 
   if (g.phase === 'over') return put(result());
   if (g.phase === 'reveal') return put(clock, reveal());
+  if (g.phase === 'sell') return inDebt()
+    ? put(clock, h('h2', null, `You owe ${coins(-mine)}`), h('p', null, 'Sell land to get out of debt. Tap one of your plots. The number is what it sells for, half of what you paid.'), h('p', { class: 'soft' }, 'Sold plots go back on the map and can be auctioned again.'))
+    : put(clock, h('h2', null, `${them} is in debt`), h('p', { class: 'soft' }, `They must sell land worth ${coins(-g.coins[1 - g.you])}. Those plots will be open again.`));
 
   if (g.phase === 'choose') {
     if (!myTurn()) return put(clock, h('h2', null, `${them} is choosing a plot`), h('p', { class: 'soft' }, 'They will announce a bid. Decide whether you believe it.'));
-    if (newRound) { draft.claim = Math.min(2, mine); draft.offer = 0; }
+    if (newRound) { draft.claim = Math.min(2, limit); draft.offer = 0; }
     if (picked === null) return put(clock, h('h2', null, 'Pick a plot to auction'), h('p', { class: 'soft' }, 'Tap any open plot on the map.'));
     const offerBox = h('div');
     const drawOffer = () => offerBox.replaceChildren(draft.offer
@@ -338,9 +352,9 @@ function drawPanel() {
       : h('button', { type: 'button', class: 'btn quiet', onclick: () => { draft.offer = Math.min(3, mine); drawOffer(); } }, 'Add an offer to skip the auction'));
     drawOffer();
     return put(clock, h('h2', null, 'What will you claim to bid?'),
-      picker('Your claim, true or not', mine, draft.claim, v => { draft.claim = v; }),
+      picker('Your claim, true or not', limit, draft.claim, v => { draft.claim = v; }),
       mine > 0 && offerBox,
-      h('button', { class: 'btn go', onclick: e => { if (picked === null) return; e.target.disabled = true; send({ t: 'choose', cell: picked, claim: draft.claim, offer: draft.offer }); } }, 'Announce it'));
+      h('button', { class: 'btn go', onclick: e => { if (picked === null) return; e.target.disabled = true; sfx('seal'); send({ t: 'choose', cell: picked, claim: draft.claim, offer: draft.offer }); } }, 'Announce it'));
   }
 
   if (g.phase === 'offer') {
@@ -354,14 +368,15 @@ function drawPanel() {
   // bidding
   const claimLine = myTurn() ? `You claimed ${g.claim}` : `${them} claims they will bid ${g.claim}`;
   if (g.locked[g.you]) return put(clock, h('h2', null, 'Bid sealed'), h('p', null, `You bid ${g.myBid}${g.myRead ? ` and called ${g.myRead}` : ''}. Waiting for ${them}.`));
-  let amount = Math.min(myTurn() ? g.claim : 1, mine), read = null;
-  const seal = h('button', { class: 'btn go', disabled: !myTurn(), onclick: () => { seal.disabled = true; send({ t: 'bid', amount, read }); } }, myTurn() ? 'Seal bid' : 'Choose truth or bluff first');
+  const overdrawn = v => (v > mine ? `${coins(v - mine)} over. If you win, you must sell land.` : '');
+  let amount = Math.min(myTurn() ? g.claim : 1, limit), read = null;
+  const seal = h('button', { class: 'btn go', disabled: !myTurn(), onclick: () => { seal.disabled = true; sfx('seal'); send({ t: 'bid', amount, read }); } }, myTurn() ? 'Seal bid' : 'Choose truth or bluff first');
   const calls = ['truth', 'bluff'].map(r => h('button', { type: 'button', class: 'btn toggle', 'aria-pressed': 'false', onclick: () => {
-    read = r; calls.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.r === r))); seal.disabled = false; seal.textContent = 'Seal bid';
+    read = r; sfx(r); calls.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.r === r))); seal.disabled = false; seal.textContent = 'Seal bid';
   }, 'data-r': r }, r === 'truth' ? 'Truth' : 'Bluff'));
   put(clock, h('h2', null, claimLine),
     !myTurn() && h('div', { class: 'pair', role: 'group', 'aria-label': 'Is the claim true?' }, calls),
-    picker(myTurn() ? 'Your real bid' : 'Your bid', mine, amount, v => { amount = v; }), seal);
+    picker(myTurn() ? 'Your real bid' : 'Your bid', limit, amount, v => { amount = v; }, 0, limit > mine ? overdrawn : null), seal);
 }
 
 function reveal() {
@@ -408,14 +423,99 @@ function countUp(el, a, b) {
   setTimeout(() => { el.textContent = b; }, 1000); // background tabs don't animate
 }
 
-// Two short notes when a match is found, for people waiting in another tab.
-let audio;
-function sound(play) {
+// ---------- sound ----------
+// Every sound is made here from tones and noise, so there are no files to load.
+const MUTE = 'land-auction-muted';
+let audio = null, out = null, muted = false;
+try { muted = localStorage.getItem(MUTE) === '1'; } catch {}
+// Browsers only allow sound after a tap or key press.
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => {
   try {
-    audio = audio || new AudioContext();
-    if (!play) return void audio.resume();
-    [523, 784].forEach((f, i) => { const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * 0.14; o.frequency.value = f; v.gain.setValueAtTime(0.08, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + 0.3); });
+    if (!audio) { audio = new AudioContext(); out = audio.createGain(); out.gain.value = 0.8; out.connect(audio.destination); }
+    if (audio.state === 'suspended') audio.resume();
   } catch {}
+}, true);
+
+function tone(f, at, len, { to = f, type = 'sine', vol = 0.2 } = {}) {
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + at;
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + len);
+  v.gain.setValueAtTime(0.0001, t);
+  v.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  v.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(v).connect(out);
+  o.start(t);
+  o.stop(t + len + 0.02);
+}
+function thud(at, len, { cut = 900, vol = 0.4 } = {}) {
+  const n = Math.ceil(audio.sampleRate * len), buf = audio.createBuffer(1, n, audio.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+  const s = audio.createBufferSource(), f = audio.createBiquadFilter(), v = audio.createGain();
+  s.buffer = buf; f.type = 'lowpass'; f.frequency.value = cut; v.gain.value = vol;
+  s.connect(f).connect(v).connect(out);
+  s.start(audio.currentTime + at);
+}
+const coin = (at, f = 1320) => { tone(f, at, 0.09, { type: 'square', vol: 0.1 }); tone(f * 1.5, at + 0.06, 0.22, { type: 'square', vol: 0.1 }); };
+const gavel = at => { thud(at, 0.12, { cut: 1500, vol: 0.7 }); tone(190, at, 0.13, { to: 90, type: 'triangle', vol: 0.4 }); };
+const SOUNDS = {
+  step: () => tone(700, 0, 0.04, { vol: 0.05 }),
+  tick: () => tone(1000, 0, 0.05, { type: 'square', vol: 0.05 }),
+  pick: () => { thud(0, 0.06, { cut: 2500, vol: 0.3 }); tone(440, 0, 0.09, { to: 560, type: 'triangle', vol: 0.18 }); },
+  announce: () => { gavel(0); gavel(0.17); },
+  offer: () => { coin(0, 990); coin(0.13, 1180); coin(0.26, 1320); },
+  seal: () => { thud(0, 0.14, { cut: 600, vol: 0.7 }); tone(150, 0, 0.12, { to: 80, vol: 0.35 }); },
+  theirseal: () => thud(0, 0.1, { cut: 450, vol: 0.35 }),
+  // An open, bell-like fifth for the truth. A sly wobble downwards for a bluff.
+  truth: (at = 0) => { tone(659, at, 0.35, { vol: 0.16 }); tone(988, at + 0.1, 0.5, { vol: 0.16 }); tone(1976, at + 0.1, 0.4, { vol: 0.03 }); },
+  bluff: (at = 0) => { tone(440, at, 0.14, { to: 350, type: 'sawtooth', vol: 0.2 }); tone(415, at + 0.14, 0.14, { to: 330, type: 'sawtooth', vol: 0.2 }); tone(392, at + 0.28, 0.4, { to: 196, type: 'sawtooth', vol: 0.2 }); },
+  claimed: () => { gavel(0); [392, 523, 659].forEach((f, i) => tone(f, 0.08 + i * 0.07, 0.22, { type: 'triangle', vol: 0.22 })); },
+  lostplot: () => { gavel(0); tone(294, 0.08, 0.18, { type: 'triangle', vol: 0.2 }); tone(220, 0.2, 0.3, { type: 'triangle', vol: 0.2 }); },
+  tie: () => { thud(0, 0.3, { cut: 3000, vol: 0.5 }); tone(110, 0, 0.35, { to: 55, type: 'sawtooth', vol: 0.12 }); },
+  gain: (at = 0) => { coin(at); coin(at + 0.12, 1560); },
+  pay: (at = 0) => { tone(520, at, 0.1, { type: 'square', vol: 0.1 }); tone(390, at + 0.09, 0.2, { type: 'square', vol: 0.1 }); },
+  debt: () => { tone(196, 0, 0.3, { type: 'sawtooth', vol: 0.1 }); tone(185, 0.28, 0.5, { type: 'sawtooth', vol: 0.1 }); },
+  sold: () => { thud(0, 0.08, { cut: 4000, vol: 0.4 }); tone(1568, 0.05, 0.4, { vol: 0.12 }); tone(2093, 0.05, 0.4, { vol: 0.08 }); },
+  match: () => { tone(523, 0, 0.3); tone(784, 0.14, 0.35); },
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.13, i === 3 ? 0.8 : 0.25, { type: 'triangle', vol: 0.25 })),
+  lose: () => [392, 349, 311, 262].forEach((f, i) => tone(f, i * 0.17, i === 3 ? 0.7 : 0.25, { type: 'triangle', vol: 0.2 })),
+  draw: () => [440, 440].forEach((f, i) => tone(f, i * 0.2, 0.3, { type: 'triangle', vol: 0.2 })),
+};
+function sfx(name, at) {
+  if (muted || !audio || audio.state !== 'running') return;
+  try { SOUNDS[name](at); } catch {}
+}
+function muteButton() {
+  const b = h('button', { class: 'btn quiet', onclick: () => {
+    muted = !muted;
+    try { localStorage.setItem(MUTE, muted ? '1' : '0'); } catch {}
+    b.textContent = muted ? 'Sound off' : 'Sound on';
+    b.setAttribute('aria-pressed', String(!muted));
+    sfx('pick');
+  }, 'aria-pressed': String(!muted) }, muted ? 'Sound off' : 'Sound on');
+  return b;
+}
+/** Compare two updates from the server and play what just happened. */
+function playChange(a, b) {
+  if (!a) return;
+  const you = b.you;
+  if (a.phase === b.phase && a.round === b.round) {
+    if (b.phase === 'bid' && b.locked[1 - you] && !a.locked[1 - you]) sfx('theirseal');
+    if (b.phase === 'sell' && a.coins.join() !== b.coins.join()) sfx('sold');
+    return;
+  }
+  if (a.phase === 'sell') sfx('sold');
+  if (b.phase === 'offer') sfx('offer');
+  else if (b.phase === 'bid') sfx('announce');
+  else if (b.phase === 'sell') sfx('debt');
+  else if (b.phase === 'over') sfx(b.result.winner === null ? 'draw' : b.result.winner === you ? 'win' : 'lose');
+  else if (b.phase === 'reveal') {
+    const r = b.last;
+    sfx(r.winner === null ? 'tie' : r.winner === you ? 'claimed' : 'lostplot');
+    if (r.kind === 'deal') return sfx(r.chooser === you ? 'pay' : 'gain', 0.6);
+    sfx(r.honest ? 'truth' : 'bluff', 0.6); // was the claim true?
+    if (r.paid) sfx(r.readRight !== (r.chooser === you) ? 'gain' : 'pay', 1.35);
+  }
 }
 
 // ---------- account ----------

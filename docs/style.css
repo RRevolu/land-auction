@@ -81,9 +81,11 @@ tr.me td { font-weight: 750; color: var(--you-text); }
 .stat span { font-size: .8rem; color: var(--soft); }
 .board { position: relative; aspect-ratio: 1; width: 100%; }
 .board svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.board .cells { position: absolute; inset: 1.2%; display: grid; grid-template: repeat(5, 1fr) / repeat(5, 1fr); }
+.board .cells { position: absolute; inset: 1.2%; display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); }
 .board button { border: 0; background: none; padding: 0; border-radius: 4px; }
 .board button:focus-visible { outline-offset: -4px; }
+.board.sell button:not(:disabled) { cursor: pointer; }
+.board.sell button:not(:disabled):hover { background: color-mix(in srgb, var(--ink) 25%, transparent); }
 .board.pick button:not(:disabled):hover { background: color-mix(in srgb, var(--you) 28%, transparent); }
 .clock { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .clock i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: left; }
@@ -96,6 +98,7 @@ tr.me td { font-weight: 750; color: var(--you-text); }
 .num output { text-align: center; font-size: 2.1rem; font-weight: 800; font-stretch: 115%; line-height: 1; }
 .num .btn { padding: 0; font-size: 1.5rem; line-height: 1; }
 .num input { grid-column: 1 / -1; width: 100%; height: 30px; accent-color: var(--you); margin: 0; }
+.num-note { min-height: 1.45em; font-size: .92rem; color: var(--them-text); font-weight: 600; }
 .num-l { font-weight: 650; }
 .toggle[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

@@ -6,7 +6,7 @@
 <title>Land Auction</title>
 <meta name="description" content="A two-player online bluffing game. Claim a bid, tell the truth or lie, and build the biggest connected territory.">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div id="net" role="status" hidden></div>
@@ -15,15 +15,16 @@
 
 <dialog id="rules" aria-labelledby="rules-h">
   <h2 id="rules-h">How to play</h2>
-  <p>Own the largest connected group of plots when the land runs out. Plots connect along their sides, not corners. You each start with 30 coins.</p>
+  <p>Own the largest connected group of plots when the land runs out. Plots connect along their sides, not corners. You each start with 20 coins.</p>
   <ol>
     <li><b>Pick and claim.</b> Take turns choosing an open plot. The chooser announces what they will bid. It can be a lie.</li>
     <li><b>Offer, if you like.</b> The chooser can offer coins to skip the auction. If the other player accepts, they take the coins and the chooser gets the plot.</li>
     <li><b>Bid in secret.</b> Both players seal a bid. The other player also calls the claim: truth or bluff. A claim is true only if the bid matches it exactly.</li>
     <li><b>Reveal.</b> The higher bid pays and takes the plot. The loser pays nothing. On a tie nobody pays and the plot is crossed out.</li>
-    <li><b>Settle the call.</b> Call it right and you get 2 coins from the chooser. Call it wrong and you pay them 2.</li>
+    <li><b>Settle the call.</b> Call it right and you get 2 coins from the chooser. Call it wrong and you pay them 2. If either of you is short, you pay what you have.</li>
+    <li><b>Bid on credit, if you dare.</b> You can bid more than your coins, up to what your land would sell for. If you win and fall below zero, you must sell plots for half of what you paid, rounded down, until you are out of debt. Sold plots can be auctioned again.</li>
   </ol>
-  <p>The match ends when every plot is gone or both players are out of coins. If the largest groups are equal, the second largest decide, then coins.</p>
+  <p>The match ends when every plot is gone, when neither player can bid, or after 24 rounds. If the largest groups are equal, the second largest decide, then coins.</p>
   <p>Miss three moves in a row, or stay disconnected for 30 seconds, and you lose the match.</p>
   <form method="dialog"><button class="btn">Got it</button></form>
 </dialog>
@@ -37,7 +38,7 @@
   <p id="acc-msg" role="status"></p>
   <form method="dialog"><button class="btn quiet">Close</button></form>
 </dialog>
-<script src="config.js"></script>
-<script src="game.js"></script>
+<script src="config.js?v=2"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>
