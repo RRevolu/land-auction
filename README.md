@@ -47,4 +47,4 @@ Changes in `docs` go live when you commit them. Changes to the other files need 
 
 - Neon allows about 100 open connections per account at a time.
 - Someone could open two browsers and lose to themselves to gain score. Add real sign-ins if the leaderboard starts to matter.
-- You store player names and match results, so add a short privacy notice before promoting the game.
+- You store player names and match results, so add a short privacy notice before promoting the game. The page also loads its font from cdn.jsdelivr.net.
